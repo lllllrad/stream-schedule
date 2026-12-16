@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>방송 일정 스튜디오</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f6f6fb;color:#25223b;font:14px/1.5 "Malgun Gothic",sans-serif;letter-spacing:-.025em}
+header,nav,.line,.brand,.actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+header{padding:16px 3vw;background:white;border-bottom:1px solid #e5e3ef;justify-content:space-between}
+.brand{font-size:19px;font-weight:800;gap:11px}
+svg{width:36px;height:36px}
+button,input,select{font:inherit;color:inherit;padding:8px 11px;background:white;border:1px solid #dedde9;border-radius:9px;min-width:0;max-width:100%}
+button,select,summary{cursor:pointer}
+button{font-weight:600;white-space:nowrap}
+button:hover,summary:hover{background:#f1edff;color:#5132b1}
+button:disabled{opacity:.5;cursor:wait}
+.primary{background:#6544d7;color:white;border-color:#6544d7}
+.primary:hover{background:#4929b5;color:white}
+main{max-width:1800px;margin:auto;padding:24px 3vw}
+nav{margin-bottom:18px;gap:10px}
+.push{margin-left:auto}
+#mode{font-weight:bold;color:#5b3cca;background:#eee9ff;border:0}
+#week{font-size:18px}
+#date{width:139px}
+.grid{display:grid;grid-template-columns:1.35fr 1fr;gap:22px;align-items:start}
+aside{position:sticky;top:16px;min-width:0}
+section,.box{background:white;border:1px solid #e3e1ee;border-radius:17px;padding:18px;min-width:0}
+canvas{width:100%;display:block;border-radius:12px;margin:15px 0;background:#17132e}
+h2{font-size:16px;margin:0}
+small,#status,summary,p{color:#726e88;font-size:13px}
+#status{color:#277562}
+#status.warn,#warning{color:#b24221}
+#heading{flex:1;width:100px}
+#entries article{display:grid;grid-template-columns:50px 1fr;gap:11px;border-top:1px solid #edebf4;padding:13px 0}
+section>.line{margin-bottom:12px}
+.day{text-align:center;color:#7251db;background:#f3efff;padding:7px 0;border-radius:11px;align-self:start;font-weight:700;font-size:16px}
+.day small{display:block;font-size:11px}
+.off{color:#c3456a;background:#fff0f5}
+.fields{display:grid;grid-template-columns:1.2fr 1fr auto;gap:6px;min-width:0}
+.fields input,.fields select{width:100%;padding:6px 8px}
+.desc{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:6px}
+summary{padding:6px;border-radius:8px}
+details[open]{grid-column:1/-1}
+details[open] summary{color:#6442c5}
+details .line{padding:6px 0}
+details input{flex:1}
+p{margin:10px 0}
+#warning:empty{display:none}
+[hidden]{display:none!important}
+@media(max-width:1050px){.grid{grid-template-columns:1fr 1fr;gap:12px}main{padding:16px}}
+@media(max-width:850px){.grid{display:block}aside{position:static;margin-bottom:15px}.box,section{padding:12px}header{padding:12px}#week{font-size:15px}.push{margin-left:0}.actions{gap:4px}button,select{padding:7px;font-size:13px}#entries article{grid-template-columns:40px 1fr;gap:7px}.desc{grid-template-columns:1fr}}
+</style>
+<header>
+<div class="brand"><svg viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="10" fill="#6745d9"/><path d="M9 12h18v14H9zM13 9v5m10-5v5" fill="none" stroke="white" stroke-width="2.3" stroke-linejoin="round" stroke-linecap="round"/><path d="M16 15.5v7l6-3.5z" fill="white"/></svg>방송 일정 스튜디오</div>
+<div class="actions"><span id="status" role="status"></span><button id="export">현재 일정 저장</button><button id="backup">전체 백업</button><button id="import">불러오기</button><input type="file" id="jsonfile" accept=".json" hidden></div>
+</header>
+<main>
+<nav><select id="mode" aria-label="일정 유형"><option value="dated">주간 일정</option><option value="fixed">고정 일정</option></select>
+<div class="line" id="dates"><button id="prev" aria-label="이전 주">‹</button><strong id="week"></strong><button id="next" aria-label="다음 주">›</button><button id="today">이번 주</button><input type="date" id="date" aria-label="주차 선택"></div>
+<select class="push" id="archive" aria-label="보관함"></select><button id="remove" hidden>이 주 삭제</button></nav>
+<div class="grid">
+<aside><div class="box">
+<div class="line"><h2>미리보기</h2><small>1920 × 1080</small><button class="primary push" id="save">↓ PNG 저장</button></div>
+<canvas id="poster" width="1920" height="1080"></canvas>
+<div class="line"><label for="heading">포스터 제목</label><input id="heading"></div>
+<p id="warning" role="alert"></p>
+</div>
+<p id="hint"></p>
+<details><summary>저장과 복원 방법</summary>
+<p>수정한 일정은 이 브라우저에 자동 저장됩니다. 파일을 옮기거나 브라우저 데이터를 지우기 전에 전체 백업을 받아 두세요. 보관함에서 저장한 주를 다시 열 수 있습니다.</p>
+<p>현재 일정 저장은 한 주 또는 고정 일정을 JSON으로 저장합니다. 불러오기에서 v5 설정과 전체 백업을 열 수 있습니다. 직접 입력한 삽화 경로의 파일은 따로 보관하세요.</p></details>
+</aside>
+<section><div class="line"><h2>요일별 편집</h2><button class="push" id="copy">지난주 복사</button><button id="template">고정 일정 적용</button><button id="reset">기본값 복원</button></div>
+<div id="entries"></div></section>
+</div></main>
+<script>
+/* POSTER */
+</script></html>
